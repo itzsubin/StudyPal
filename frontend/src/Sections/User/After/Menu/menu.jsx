@@ -1,8 +1,10 @@
 import StaggeredMenu from '../Sidebar/StaggeredMenu';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../../../Context/AuthContext';
 
 const Menu = () => {
     const navigate = useNavigate();
+    const { logout } = useAuth();
 
     return (
         <StaggeredMenu
@@ -21,7 +23,8 @@ const Menu = () => {
 
             }}
             onSignOut={() => {
-                window.location.href = '/';
+                logout();
+                navigate('/');
             }}
             logoUrl={null}
             isFixed={false}

@@ -211,7 +211,7 @@ const SmartNote = ({ onBack, extractedText, fileName }) => {
                 },
                 body: JSON.stringify({
                     text: extractedText,
-                    limit: 20
+                    limit: 5
                 }),
             });
 

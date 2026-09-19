@@ -21,8 +21,7 @@ const authService = {
             }
 
             if (data.token) {
-                localStorage.setItem('user', JSON.stringify(data.user));
-                localStorage.setItem('token', data.token); // Store token separately if needed
+                authService.setSession(data.user, data.token);
             }
             return data.user;
         } catch (error) {
@@ -55,12 +54,36 @@ const authService = {
         }
     },
 
+    setSession: (user, token = null) => {
+        // Set expiry for 30 minutes from now (professional standard)
+        const expiryTime = new Date().getTime() + (30 * 60 * 1000); 
+        localStorage.setItem('user', JSON.stringify(user));
+        if (token) localStorage.setItem('token', token);
+        localStorage.setItem('sessionExpiry', expiryTime.toString());
+    },
+
+    extendSession: () => {
+        if (localStorage.getItem('user')) {
+            const expiryTime = new Date().getTime() + (30 * 60 * 1000);
+            localStorage.setItem('sessionExpiry', expiryTime.toString());
+        }
+    },
+
     logout: () => {
         localStorage.removeItem('user');
         localStorage.removeItem('token');
+        localStorage.removeItem('sessionExpiry');
     },
 
     getCurrentUser: () => {
+        const expiry = localStorage.getItem('sessionExpiry');
+        if (expiry) {
+            if (new Date().getTime() > parseInt(expiry)) {
+                // Session expired!
+                authService.logout();
+                return null;
+            }
+        }
         return JSON.parse(localStorage.getItem('user'));
     },
 };

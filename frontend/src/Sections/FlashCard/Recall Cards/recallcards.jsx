@@ -72,7 +72,7 @@ const RecallCards = ({ onBack, extractedText, fileName }) => {
                 },
                 body: JSON.stringify({
                     text: extractedText,
-                    limit: 15
+                    limit: 5
                 }),
             });
 

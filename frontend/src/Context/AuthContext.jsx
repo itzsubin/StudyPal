@@ -15,6 +15,44 @@ export const AuthProvider = ({ children }) => {
             setLoading(false);
         };
         checkUser();
+
+        // Professional Auto-Logout check (runs every 10 seconds)
+        const intervalId = setInterval(() => {
+            // getCurrentUser checks expiry and automatically clears localStorage if expired.
+            const currentUser = authService.getCurrentUser();
+            
+            setUser(prevUser => {
+                // If state thinks we're logged in, but session just expired:
+                if (prevUser && !currentUser) {
+                    return null; // This triggers React to re-render and navigate to home automatically
+                }
+                return prevUser;
+            });
+        }, 10000);
+
+        // Track user activity to extend session
+        let lastActivity = Date.now();
+        const handleActivity = () => {
+            const now = Date.now();
+            // Only update local storage once every minute to save performance
+            if (now - lastActivity > 60000) {
+                authService.extendSession();
+                lastActivity = now;
+            }
+        };
+
+        window.addEventListener('mousemove', handleActivity);
+        window.addEventListener('keydown', handleActivity);
+        window.addEventListener('click', handleActivity);
+        window.addEventListener('scroll', handleActivity);
+
+        return () => {
+            clearInterval(intervalId);
+            window.removeEventListener('mousemove', handleActivity);
+            window.removeEventListener('keydown', handleActivity);
+            window.removeEventListener('click', handleActivity);
+            window.removeEventListener('scroll', handleActivity);
+        };
     }, []);
 
     const login = async (email, password) => {
@@ -26,6 +64,7 @@ export const AuthProvider = ({ children }) => {
             const mockUser = { name: 'Test User', email: email || 'test@example.com' };
             // Simulate a short delay so loading state is visible
             await new Promise(resolve => setTimeout(resolve, 1500));
+            authService.setSession(mockUser);
             setUser(mockUser);
             return mockUser;
 

@@ -72,7 +72,7 @@ TEXT TO ANALYZE:
                 "X-Title": "Study Flashcard"
             },
             body: JSON.stringify({
-                "model": "qwen/qwen-2.5-vl-7b-instruct:free",
+                "model": "qwen/qwen3.8-27b:free",
                 "messages": [
                     {
                         "role": "system",
