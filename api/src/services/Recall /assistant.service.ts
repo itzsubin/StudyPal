@@ -16,14 +16,14 @@ export async function generateHint(
       Question: ${question}
     `;
 
-        const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
             method: "POST",
             headers: {
                 "Authorization": `Bearer ${apiKey}`,
                 "Content-Type": "application/json"
             },
             body: JSON.stringify({
-                "model": "qwen/qwen3.8-27b:free",
+                "model": "qwen/qwen3.8-27b",
                 "messages": [{ "role": "user", "content": prompt }]
             })
         });
@@ -65,14 +65,14 @@ export async function generateExplanation(
       Answer: ${answer}
     `;
 
-        const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
             method: "POST",
             headers: {
                 "Authorization": `Bearer ${apiKey}`,
                 "Content-Type": "application/json"
             },
             body: JSON.stringify({
-                "model": "qwen/qwen3.8-27b:free",
+                "model": "qwen/qwen3.8-27b",
                 "messages": [{ "role": "user", "content": prompt }]
             })
         });

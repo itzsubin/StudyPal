@@ -3,7 +3,7 @@ import { generateRecallCards } from "../services/Recall /recall.service";
 import { generateHint, generateExplanation } from "../services/Recall /assistant.service";
 
 type Bindings = {
-    OPENROUTER_API_KEY: string;
+    GROQ_API_KEY: string;
 }
 
 const recall = new Hono<{ Bindings: Bindings }>();
@@ -16,9 +16,9 @@ recall.post("/", async (c) => {
             return c.json({ error: "Text must be at least 50 characters long" }, 400);
         }
 
-        const apiKey = c.env.OPENROUTER_API_KEY;
+        const apiKey = c.env.GROQ_API_KEY;
         if (!apiKey) {
-            console.error("OPENROUTER_API_KEY is not configured");
+            console.error("GROQ_API_KEY is not configured");
             return c.json({ error: "Server configuration error" }, 500);
         }
 
@@ -34,7 +34,7 @@ recall.post("/", async (c) => {
 recall.post("/hint", async (c) => {
     try {
         const { question } = await c.req.json();
-        const apiKey = c.env.OPENROUTER_API_KEY;
+        const apiKey = c.env.GROQ_API_KEY;
 
         if (!question) {
             return c.json({ error: "Question is required" }, 400);
@@ -51,7 +51,7 @@ recall.post("/hint", async (c) => {
 recall.post("/explain", async (c) => {
     try {
         const { question, answer } = await c.req.json();
-        const apiKey = c.env.OPENROUTER_API_KEY;
+        const apiKey = c.env.GROQ_API_KEY;
 
         if (!question || !answer) {
             return c.json({ error: "Question and answer are required" }, 400);

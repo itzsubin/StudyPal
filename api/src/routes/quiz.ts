@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { generateQuiz } from "../services/Quiz/quiz.service";
 
 type Bindings = {
-    OPENROUTER_API_KEY: string;
+    GROQ_API_KEY: string;
 }
 
 const quiz = new Hono<{ Bindings: Bindings }>();
@@ -15,9 +15,9 @@ quiz.post("/", async (c) => {
             return c.json({ error: "Text must be at least 50 characters long" }, 400);
         }
 
-        const apiKey = c.env.OPENROUTER_API_KEY;
+        const apiKey = c.env.GROQ_API_KEY;
         if (!apiKey) {
-            console.error("OPENROUTER_API_KEY is not configured");
+            console.error("GROQ_API_KEY is not configured");
             return c.json({ error: "Server configuration error" }, 500);
         }
 

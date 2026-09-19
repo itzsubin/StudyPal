@@ -63,7 +63,7 @@ TEXT TO ANALYZE:
 "${text}"
 `;
 
-        const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
             method: "POST",
             headers: {
                 "Authorization": `Bearer ${apiKey}`,
@@ -72,7 +72,7 @@ TEXT TO ANALYZE:
                 "X-Title": "Study Flashcard"
             },
             body: JSON.stringify({
-                "model": "qwen/qwen3.8-27b:free",
+                "model": "qwen/qwen3.8-27b",
                 "messages": [
                     {
                         "role": "system",

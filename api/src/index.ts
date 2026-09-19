@@ -9,7 +9,7 @@ import auth from './routes/auth'
 
 
 type Bindings = {
-    OPENROUTER_API_KEY: string;
+    GROQ_API_KEY: string;
     MISTRAL_API_KEY: string;
 }
 
@@ -24,12 +24,12 @@ app.get('/health', (c) => {
         status: 'ok',
         timestamp: new Date().toISOString(),
         environment: {
-            OPENROUTER_API_KEY: !!c.env.OPENROUTER_API_KEY ? 'Configured' : 'Missing',
+            GROQ_API_KEY: !!c.env.GROQ_API_KEY ? 'Configured' : 'Missing',
             MISTRAL_API_KEY: !!c.env.MISTRAL_API_KEY ? 'Configured' : 'Missing',
         }
     };
 
-    const isReady = !!c.env.OPENROUTER_API_KEY && !!c.env.MISTRAL_API_KEY;
+    const isReady = !!c.env.GROQ_API_KEY && !!c.env.MISTRAL_API_KEY;
 
     return c.json({
         ...status,

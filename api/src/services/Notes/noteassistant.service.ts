@@ -34,14 +34,14 @@ Topics: ${note.topics.join(', ')}
 Content: 
 ${noteContentText}`;
 
-        const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
             method: "POST",
             headers: {
                 "Authorization": `Bearer ${apiKey}`,
                 "Content-Type": "application/json"
             },
             body: JSON.stringify({
-                "model": "qwen/qwen3.8-27b:free",
+                "model": "qwen/qwen3.8-27b",
                 "messages": [{ "role": "user", "content": prompt }],
                 "temperature": 0.3
             })

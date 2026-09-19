@@ -3,7 +3,7 @@ import { createNote } from '../services/Notes/note.service';
 import { generateExplanation } from '../services/Notes/noteassistant.service';
 
 type Bindings = {
-    OPENROUTER_API_KEY: string;
+    GROQ_API_KEY: string;
 }
 
 const note = new Hono<{ Bindings: Bindings }>();
@@ -16,9 +16,9 @@ note.post("/generate", async (c) => {
             return c.json({ error: "Text must be at least 50 characters long" }, 400);
         }
 
-        const apiKey = c.env.OPENROUTER_API_KEY;
+        const apiKey = c.env.GROQ_API_KEY;
         if (!apiKey) {
-            console.error("OPENROUTER_API_KEY is not configured");
+            console.error("GROQ_API_KEY is not configured");
             return c.json({ error: "Server configuration error" }, 500);
         }
 
@@ -39,9 +39,9 @@ note.post("/explain", async (c) => {
             return c.json({ error: "Note data is required" }, 400);
         }
 
-        const apiKey = c.env.OPENROUTER_API_KEY;
+        const apiKey = c.env.GROQ_API_KEY;
         if (!apiKey) {
-            console.error("OPENROUTER_API_KEY is not configured");
+            console.error("GROQ_API_KEY is not configured");
             return c.json({ error: "Server configuration error" }, 500);
         }
 
