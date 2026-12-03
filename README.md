@@ -1,113 +1,109 @@
 # StudyPal
 
-A web application that transforms user-provided study materials (text, PDFs) into an interactive learning session with AI-generated flashcards, quizzes, and a chat-based Q&A.
+StudyPal is a full-stack study platform that turns pasted notes and PDFs into AI-generated quizzes, flashcards, and smart notes. It combines a React frontend with a Hono API on Cloudflare Workers and Neon PostgreSQL for note storage.
 
-##  Features
+**User testing:** More than 30 users have tested StudyPal.
 
-- **Upload Study Materials:** Seamlessly upload text or PDF files to create study contexts.
-- **AI-Generated Flashcards:** Automatically extract key concepts and definitions into interactive flashcards.
-- **Dynamic Quizzes:** Test your knowledge with AI-generated quizzes based on your specific study materials.
-- **Interactive Q&A Chat:** Chat with your study materials to ask questions, get explanations, and clarify complex topics.
-- **Modern UI/UX:** Beautiful, responsive, and animated user interface using the latest web technologies.
+## Features
 
-##  Tech Stack
+- **AI-generated quizzes:** Create multiple-choice quizzes from study materials with a choice of 5, 10, 15, or 20 questions and four difficulty settings.
+- **Flashcards and active recall:** Generate cards from notes and request AI-powered hints and explanations.
+- **SM-2-based review:** Grade cards using four recall ratings—Again, Hard, Good, and Easy—to calculate per-card intervals and due dates. Review state currently lives in the active frontend session; it is not persisted or used to schedule future sessions.
+- **Quiz response validation:** Zod schemas check generated quiz structure, question counts, unique IDs, answer options, and correct answers. Invalid output and transient API failures are retried up to three attempts.
+- **Study materials:** Paste text or upload a PDF for OCR and content validation.
+- **Smart notes:** Generate and save notes, with AI explanations for selected content.
+- **16 API endpoints:** Hono routes cover health checks, authentication, uploads, quizzes, flashcards, AI notes, and note CRUD operations.
 
-### Frontend
-- **Framework:** React + Vite
-- **Styling:** Tailwind CSS
-- **Routing:** React Router DOM
-- **Animations:** GSAP & Three.js
-- **Charts:** Recharts
-- **Icons:** Lucide React
+## Tech stack
 
-### Backend (API)
-- **Framework:** Hono (running on Cloudflare Workers)
-- **Database:** Neon (Serverless PostgreSQL)
-- **ORM:** Drizzle ORM
-- **AI Integration:** Mistral AI
-- **PDF Parsing:** pdf-parse
+| Layer | Technologies |
+| --- | --- |
+| Frontend | React, Vite, Tailwind CSS, React Router |
+| Backend | TypeScript, Hono, Cloudflare Workers |
+| Database | Neon PostgreSQL, Drizzle ORM |
+| AI and validation | Groq API, Mistral AI OCR, Zod |
+| UI | GSAP, Three.js, Recharts, Lucide |
 
-##  Getting Started
+The current code calls Groq's OpenAI-compatible API for quiz and flashcard generation and Mistral for PDF OCR and content validation.
+
+## Getting started
 
 ### Prerequisites
 
-Make sure you have the following installed:
-- [Node.js](https://nodejs.org/) (v18 or higher)
-- npm, yarn, or pnpm
-- [Wrangler CLI](https://developers.cloudflare.com/workers/wrangler/install-and-update/) (for Cloudflare Workers)
+- Node.js 20.19 or later, or 22.12 or later (as required by Vite)
+- npm
+- A Neon PostgreSQL database, a Groq API key, and a Mistral API key
 
-### Installation
+### Install dependencies
 
-1. **Clone the repository**
-   ```bash
-   git clone <repository-url>
-   cd Study-flashcard
-   ```
+From the project root:
 
-2. **Install Backend Dependencies**
-   ```bash
-   cd api
-   npm install
-   ```
+```bash
+cd api
+npm install
+cd ../frontend
+npm install
+```
 
-3. **Install Frontend Dependencies**
-   ```bash
-   cd ../frontend
-   npm install
-   ```
+### Configure the API
 
-### Configuration
+Create `api/.dev.vars` for local Cloudflare Worker bindings:
 
-#### Backend Setup
+```env
+DATABASE_URL="your-neon-postgres-connection-string"
+GROQ_API_KEY="your-groq-api-key"
+MISTRAL_API_KEY="your-mistral-api-key"
+```
 
-1. Navigate to the `api` directory:
-   ```bash
-   cd api
-   ```
-2. Create a `.dev.vars` file (for local development with Wrangler) and `.env` (for Drizzle) and configure your environment variables:
-   ```env
-   DATABASE_URL="your-neon-postgres-connection-string"
-   MISTRAL_API_KEY="your-mistral-api-key"
-   ```
-3. Run database migrations:
-   ```bash
-   npm run db:generate
-   npm run db:push
-   ```
+Create `api/.env` with `DATABASE_URL` for Drizzle commands. Keep credentials out of version control. To synchronize the database schema, run `npm run db:push` from `api` after reviewing the target database.
 
-### Running the App Locally
+Create `frontend/.env`:
 
-You will need two terminal tabs to run both the frontend and the backend simultaneously.
+```env
+VITE_API_URL="http://localhost:8787"
+```
 
-**Terminal 1: Start the Backend (API)**
+### Run locally
+
+In separate terminals:
+
 ```bash
 cd api
 npm run dev
 ```
 
-**Terminal 2: Start the Frontend**
 ```bash
 cd frontend
 npm run dev
 ```
 
-The frontend will be available at `http://localhost:5173` (or the port specified by Vite), and the backend will run at the port specified by Cloudflare Wrangler (usually `http://localhost:8787`).
+Vite normally serves the frontend at `http://localhost:5173`; Wrangler normally serves the API at `http://localhost:8787`.
 
-## Project Structure
+## Testing and scripts
 
-- `/api` - Contains the backend Cloudflare Worker, Hono API routes, and Drizzle database schemas.
-- `/frontend` - Contains the React application, UI components, and state management.
+Run the quiz validation and retry tests from `api`:
 
-##  Scripts Overview
+```bash
+npm test
+```
 
-### Frontend (`/frontend`)
-- `npm run dev` - Starts the Vite development server.
-- `npm run build` - Builds the frontend for production.
-- `npm run lint` - Runs ESLint to check for code issues.
+The five tests cover valid output, malformed JSON recovery, invalid answers, question counts, and authentication failures. They mock the AI API; they do not measure production response quality.
 
-### Backend (`/api`)
-- `npm run dev` - Starts the Wrangler development server.
-- `npm run db:generate` - Generates Drizzle migrations based on your schema.
-- `npm run db:push` - Pushes schema changes directly to the Neon database.
-- `npm run db:studio` - Opens the Drizzle Studio to view and edit database records.
-- `npm run deploy` - Deploys the worker to Cloudflare.
+| Directory | Command | Purpose |
+| --- | --- | --- |
+| `api` | `npm run dev` | Start the local Worker |
+| `api` | `npm test` | Run quiz service tests |
+| `api` | `npm run db:generate` | Generate database migrations |
+| `api` | `npm run db:push` | Push the schema to the configured database |
+| `api` | `npm run deploy` | Deploy the Worker |
+| `frontend` | `npm run dev` | Start the development server |
+| `frontend` | `npm run build` | Build the frontend |
+| `frontend` | `npm run lint` | Run ESLint |
+
+## Project structure
+
+```text
+Study-flashcard/
+├── api/       # Hono routes, AI services, database schema, and tests
+└── frontend/  # React application and UI
+```

@@ -1,14 +1,38 @@
-export interface QuizQuestion {
-    id: number;
-    question: string;
-    options: string[];
-    correctAnswer: string;
-}
+import { z } from "zod";
 
-export interface QuizData {
-    title: string;
-    topic: string;
-    questions: QuizQuestion[];
+const questionSchema = z.object({
+    id: z.number().int(),
+    question: z.string().trim().min(1),
+    options: z.array(z.string().trim().min(1)).length(4),
+    correctAnswer: z.string().trim().min(1),
+}).refine((question) => question.options.includes(question.correctAnswer), {
+    message: "Correct answer must match an option",
+});
+
+const quizSchema = z.object({
+    title: z.string().trim().min(1),
+    topic: z.string().trim().min(1),
+    questions: z.array(questionSchema).min(1),
+});
+
+export type QuizQuestion = z.infer<typeof questionSchema>;
+export type QuizData = z.infer<typeof quizSchema>;
+
+const MAX_ATTEMPTS = 3;
+
+function parseQuiz(content: string, expectedCount: number): QuizData {
+    const cleaned = content.replace(/```json\s*/gi, "").replace(/```\s*/g, "").trim();
+    const start = cleaned.indexOf("{");
+    const end = cleaned.lastIndexOf("}");
+    const value: unknown = JSON.parse(start !== -1 && end !== -1 ? cleaned.slice(start, end + 1) : cleaned);
+    const quiz = quizSchema.parse(value);
+    if (quiz.questions.length !== expectedCount) {
+        throw new Error(`Expected ${expectedCount} questions, received ${quiz.questions.length}`);
+    }
+    if (new Set(quiz.questions.map((question) => question.id)).size !== quiz.questions.length) {
+        throw new Error("Question IDs must be unique");
+    }
+    return quiz;
 }
 
 export async function generateQuiz(
@@ -17,8 +41,7 @@ export async function generateQuiz(
     numQuestions: number = 5,
     difficulty: string = 'medium'
 ): Promise<QuizData> {
-    try {
-        const prompt = `
+    const prompt = `
 You are an elite educational assessment designer with expertise in creating exam-caliber questions. Your mission: craft ${numQuestions} multiple-choice questions that rigorously prepare students for competitive exams while building genuine understanding.
 
 CORE OBJECTIVE:
@@ -63,7 +86,10 @@ TEXT TO ANALYZE:
 "${text}"
 `;
 
-        const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    let lastError: unknown;
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+        try {
+            const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
             method: "POST",
             headers: {
                 "Authorization": `Bearer ${apiKey}`,
@@ -84,53 +110,30 @@ TEXT TO ANALYZE:
             })
         });
 
-        if (!response.ok) {
-            const errorText = await response.text();
-            throw new Error(`API request failed with status ${response.status}: ${errorText}`);
+            if (!response.ok) {
+                // Do not retry permanent API failures such as invalid credentials.
+                if (response.status !== 429 && response.status < 500) {
+                    throw new PermanentQuizError(`API request failed with status ${response.status}`);
+                }
+                throw new Error(`API request failed with status ${response.status}`);
+            }
+            const result: any = await response.json();
+            const content = result?.choices?.[0]?.message?.content;
+            if (typeof content !== "string") {
+                throw new Error("Invalid response format: missing message content");
+            }
+            return parseQuiz(content, numQuestions);
+        } catch (error: unknown) {
+            if (error instanceof PermanentQuizError) throw error;
+            lastError = error;
+            console.warn(`[Quiz] Attempt ${attempt}/${MAX_ATTEMPTS} failed validation or generation.`);
+            if (attempt < MAX_ATTEMPTS) {
+                await new Promise((resolve) => setTimeout(resolve, 250 * attempt));
+            }
         }
-
-        const result: any = await response.json();
-
-        if (result.error) {
-            throw new Error(`OpenRouter API Error: ${result.error.message || JSON.stringify(result.error)}`);
-        }
-
-        if (!result.choices || !result.choices[0] || !result.choices[0].message) {
-            throw new Error("Invalid response format from OpenRouter: missing choices");
-        }
-
-        let content = result.choices[0].message.content.trim();
-
-        // Remove markdown code blocks if present
-        content = content.replace(/```json\s*/gi, "").replace(/```\s*/g, "").trim();
-
-        // Extract JSON substring if there's extra text
-        const jsonStart = content.indexOf('{');
-        const jsonEnd = content.lastIndexOf('}');
-
-        if (jsonStart !== -1 && jsonEnd !== -1) {
-            content = content.substring(jsonStart, jsonEnd + 1);
-        }
-
-        const quizData: QuizData = JSON.parse(content);
-
-        if (!quizData.questions || !Array.isArray(quizData.questions)) {
-            throw new Error("Invalid format: 'questions' array missing");
-        }
-
-        // Ensure topic is present if AI missed it
-        if (!quizData.topic) {
-            quizData.topic = "General Assessment";
-        }
-        // Ensure title is present if AI missed it
-        if (!quizData.title) {
-            quizData.title = "Generated Quiz";
-        }
-
-        return quizData;
-
-    } catch (error: any) {
-        console.error("Error generating quiz:", error);
-        throw new Error(`Quiz generation failed: ${error.message || error}`);
     }
+    const detail = lastError instanceof Error ? lastError.message : "Unknown error";
+    throw new Error(`Quiz generation failed after ${MAX_ATTEMPTS} attempts: ${detail}`);
 }
+
+class PermanentQuizError extends Error {}
